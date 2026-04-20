@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVM 專案模擬器｜版本 A</title>
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#dbe3ee;
+      --primary:#2563eb;
+      --green:#059669;
+      --orange:#d97706;
+      --red:#dc2626;
+      --blue-soft:#e8f0ff;
+      --green-soft:#eaf9f2;
+      --orange-soft:#fff6e8;
+      --red-soft:#feecec;
+      --shadow:0 8px 24px rgba(15,23,42,.06);
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,#f7f9fc 0%,#eef3f9 100%);
+    }
+
+    .wrap{
+      max-width:1280px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    .hero{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:24px;
+      padding:28px;
+      box-shadow:var(--shadow);
+      margin-bottom:20px;
+    }
+
+    .hero h1{
+      margin:0 0 10px;
+      font-size:clamp(28px,4vw,44px);
+      line-height:1.15;
+    }
+
+    .hero p{
+      margin:0;
+      color:var(--muted);
+      font-size:16px;
+      line-height:1.7;
+    }
+
+    .toolbar{
+      display:grid;
+      grid-template-columns:1.2fr 1fr auto auto;
+      gap:12px;
+      margin-top:20px;
+      align-items:end;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:380px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+
+    .panel{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    .panel .hd{
+      padding:18px 20px 10px;
+      border-bottom:1px solid #eef2f7;
+    }
+
+    .panel .hd h2{
+      margin:0;
+      font-size:20px;
+    }
+
+    .panel .hd p{
+      margin:6px 0 0;
+      font-size:14px;
+      color:var(--muted);
+      line-height:1.6;
+    }
+
+    .panel .bd{
+      padding:18px 20px 22px;
+    }
+
+    label{
+      display:block;
+      font-size:14px;
+      font-weight:700;
+      margin-bottom:6px;
+    }
+
+    .help{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.5;
+      margin-top:4px;
+    }
+
+    input, select, textarea{
+      width:100%;
+      border:1px solid #cfd8e3;
+      background:#fff;
+      border-radius:12px;
+      padding:12px 14px;
+      font-size:15px;
+      color:var(--text);
+      outline:none;
+    }
+
+    input:focus, select:focus, textarea:focus{
+      border-color:#87aef7;
+      box-shadow:0 0 0 4px rgba(37,99,235,.10);
+    }
+
+    .field{
+      margin-bottom:14px;
+    }
+
+    .row2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+
+    .row3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+    }
+
+    button{
+      border:none;
+      border-radius:12px;
+      padding:12px 16px;
+      font-size:15px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.15s ease;
+    }
+
+    button:hover{ transform:translateY(-1px); }
+
+    .btn-primary{ background:var(--primary); color:#fff; }
+    .btn-secondary{ background:#eef4ff; color:#1847b8; }
+    .btn-ghost{ background:#eef2f7; color:#374151; }
+    .btn-danger{ background:#fee2e2; color:#991b1b; }
+
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:14px;
+      margin-bottom:16px;
+    }
+
+    .metric{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:16px;
+      background:#fff;
+      min-height:110px;
+    }
+
+    .metric .tag{
+      font-size:13px;
+      color:var(--muted);
+      margin-bottom:10px;
+      font-weight:700;
+    }
+
+    .metric .num{
+      font-size:34px;
+      font-weight:800;
+      letter-spacing:-.02em;
+    }
+
+    .metric .sub{
+      margin-top:8px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    .section-title{
+      margin:22px 0 12px;
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .status-box{
+      border-radius:18px;
+      padding:18px;
+      font-size:15px;
+      line-height:1.7;
+      border:1px solid transparent;
+      margin-bottom:14px;
+    }
+
+    .status-green{
+      background:var(--green-soft);
+      border-color:#bce8d1;
+    }
+
+    .status-yellow{
+      background:var(--orange-soft);
+      border-color:#f3d5a6;
+    }
+
+    .status-red{
+      background:var(--red-soft);
+      border-color:#f5b7b7;
+    }
+
+    .status-title{
+      font-size:22px;
+      font-weight:800;
+      margin-bottom:6px;
+    }
+
+    .bar-wrap{
+      margin:14px 0 4px;
+    }
+
+    .bar-label{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      font-size:13px;
+      font-weight:700;
+      color:#4b5563;
+      margin-bottom:6px;
+    }
+
+    .bar{
+      height:14px;
+      border-radius:999px;
+      background:#edf2f7;
+      overflow:hidden;
+      border:1px solid #e0e7ef;
+    }
+
+    .fill{
+      height:100%;
+      width:0;
+      transition:.35s ease;
+    }
+
+    .fill-blue{ background:linear-gradient(90deg,#60a5fa,#2563eb); }
+    .fill-green{ background:linear-gradient(90deg,#34d399,#059669); }
+    .fill-orange{ background:linear-gradient(90deg,#fbbf24,#f97316); }
+
+    .advice{
+      display:grid;
+      gap:10px;
+    }
+
+    .advice-item{
+      padding:14px 16px;
+      background:#f8fbff;
+      border:1px solid #dbeafe;
+      border-radius:14px;
+      line-height:1.7;
+      font-size:14px;
+    }
+
+    .scenario-card{
+      padding:14px 16px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fafcff;
+      margin-top:10px;
+      line-height:1.7;
+      font-size:14px;
+    }
+
+    .formula{
+      margin-top:12px;
+      padding:14px 16px;
+      border-radius:14px;
+      background:#f8fafc;
+      border:1px dashed #cfd8e3;
+      font-size:13px;
+      color:#475569;
+      line-height:1.8;
+    }
+
+    .foot{
+      margin-top:18px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.7;
+    }
+
+    @media (max-width: 1080px){
+      .grid{ grid-template-columns:1fr; }
+      .toolbar{ grid-template-columns:1fr 1fr; }
+      .cards{ grid-template-columns:repeat(2,1fr); }
+    }
+
+    @media (max-width: 720px){
+      .toolbar, .row2, .row3, .cards{ grid-template-columns:1fr; }
+      .wrap{ padding:14px; }
+      .hero{ padding:20px; }
+      .metric .num{ font-size:28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>EVM 專案模擬器｜版本 A</h1>
+      <p>
+        這是一個教學型模擬器。學生先選擇專案情境，再輸入 BAC、當前計畫進度、實際完成量與實際成本，
+        系統會自動計算 PV、EV、AC、SPI、CPI、EAC 與工期預測，並即時給出專案健康診斷與管理建議。
+      </p>
+
+      <div class="toolbar">
+        <div class="field">
+          <label for="scenario">選擇專案情境</label>
+          <select id="scenario"></select>
+          <div class="help">可先用預設情境上課，再讓學生自己改參數。</div>
+        </div>
+        <div class="field">
+          <label for="roundName">目前階段名稱</label>
+          <input id="roundName" type="text" value="第 2 週 / 第 2 輪檢查點" />
+        </div>
+        <button id="loadScenario" class="btn-secondary">載入情境</button>
+        <button id="resetAll" class="btn-ghost">重設全部</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="hd">
+          <h2>輸入區</h2>
+          <p>左邊輸入 baseline 與目前狀態，右邊會即時更新 EVM 指標。</p>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label for="projectName">專案名稱</label>
+            <input id="projectName" type="text" />
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="bac">BAC（總預算）</label>
+              <input id="bac" type="number" min="0" step="1" />
+              <div class="help">專案完工時的總預算。</div>
+            </div>
+            <div class="field">
+              <label for="plannedDuration">原訂工期</label>
+              <input id="plannedDuration" type="number" min="1" step="1" />
+              <div class="help">可用週、天或輪次，只要前後一致即可。</div>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="plannedPercent">截至目前應完成比例（%）</label>
+              <input id="plannedPercent" type="number" min="0" max="100" step="1" />
+              <div class="help">這個數字用來算 PV。</div>
+            </div>
+            <div class="field">
+              <label for="actualPercent">截至目前實際完成比例（%）</label>
+              <input id="actualPercent" type="number" min="0" max="100" step="1" />
+              <div class="help">這個數字用來算 EV。</div>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="ac">AC（實際成本）</label>
+              <input id="ac" type="number" min="0" step="1" />
+              <div class="help">到目前為止真的花掉多少。</div>
+            </div>
+            <div class="field">
+              <label for="currentTimeUsed">已使用工期</label>
+              <input id="currentTimeUsed" type="number" min="0" step="0.1" />
+              <div class="help">目前已用掉多少週 / 天 / 輪次。</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notes">事件／備註</label>
+            <textarea id="notes" rows="5" placeholder="例如：需求變更一次、重工兩次、臨時加人、品質退件..."></textarea>
+          </div>
+
+          <div class="row2">
+            <button id="demoBad" class="btn-secondary">示範：進度落後且超支</button>
+            <button id="demoGood" class="btn-secondary">示範：進度正常且成本健康</button>
+          </div>
+
+          <div class="formula">
+            <strong>本頁主要公式</strong><br>
+            PV = BAC × 計畫完成比例<br>
+            EV = BAC × 實際完成比例<br>
+            SPI = EV ÷ PV<br>
+            CPI = EV ÷ AC<br>
+            EAC = BAC ÷ CPI（假設後續成本效率維持目前水準）<br>
+            工期預測 = 原訂工期 ÷ SPI（假設後續進度效率維持目前水準）
+          </div>
+
+          <div class="foot">
+            教學提醒：<br>
+            1. PV 是「本來這時候應該完成多少價值」，不是應該花多少錢。<br>
+            2. EV 是「已完成工作換算成預算價值」，不是收入。<br>
+            3. AC 才是「จริง際花掉多少」。
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="hd">
+          <h2>儀表板</h2>
+          <p>從原始數據 → 健康診斷 → 未來預測，一次看懂目前專案狀態。</p>
+        </div>
+        <div class="bd">
+          <div class="cards">
+            <div class="metric">
+              <div class="tag">PV｜計畫值</div>
+              <div class="num" id="pvOut">0</div>
+              <div class="sub" id="pvSub">截至目前原本應完成的價值</div>
+            </div>
+            <div class="metric">
+              <div class="tag">EV｜實獲值</div>
+              <div class="num" id="evOut">0</div>
+              <div class="sub" id="evSub">截至目前實際完成的價值</div>
+            </div>
+            <div class="metric">
+              <div class="tag">AC｜實際成本</div>
+              <div class="num" id="acOut">0</div>
+              <div class="sub" id="acSub">截至目前實際花費</div>
+            </div>
+            <div class="metric">
+              <div class="tag">SPI｜時程效率</div>
+              <div class="num" id="spiOut">0.00</div>
+              <div class="sub" id="spiSub">EV / PV</div>
+            </div>
+            <div class="metric">
+              <div class="tag">CPI｜成本效率</div>
+              <div class="num" id="cpiOut">0.00</div>
+              <div class="sub" id="cpiSub">EV / AC</div>
+            </div>
+            <div class="metric">
+              <div class="tag">EAC｜預測總成本</div>
+              <div class="num" id="eacOut">0</div>
+              <div class="sub" id="eacSub">照目前效率推估完工總成本</div>
+            </div>
+          </div>
+
+          <div id="statusBox" class="status-box status-yellow">
+            <div class="status-title">等待輸入資料</div>
+            <div>請先選擇情境或輸入 BAC、完成比例與 AC，系統會自動計算專案健康狀況。</div>
+          </div>
+
+          <div class="section-title">進度與成本視覺化</div>
+
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span>計畫完成比例</span>
+              <span id="plannedBarLabel">0%</span>
+            </div>
+            <div class="bar"><div id="plannedBar" class="fill fill-blue"></div></div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span>實際完成比例</span>
+              <span id="actualBarLabel">0%</span>
+            </div>
+            <div class="bar"><div id="actualBar" class="fill fill-green"></div></div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span>成本使用比例（AC / BAC）</span>
+              <span id="costBarLabel">0%</span>
+            </div>
+            <div class="bar"><div id="costBar" class="fill fill-orange"></div></div>
+          </div>
+
+          <div class="section-title">未來預測</div>
+          <div class="cards" style="grid-template-columns:repeat(2,1fr)">
+            <div class="metric">
+              <div class="tag">預測工期</div>
+              <div class="num" id="durationForecastOut">0</div>
+              <div class="sub" id="durationForecastSub">假設 SPI 維持不變</div>
+            </div>
+            <div class="metric">
+              <div class="tag">完工偏差</div>
+              <div class="num" id="varianceOut">0</div>
+              <div class="sub" id="varianceSub">EAC - BAC</div>
+            </div>
+          </div>
+
+          <div class="section-title">管理建議</div>
+          <div id="adviceList" class="advice"></div>
+
+          <div class="section-title">情境說明</div>
+          <div id="scenarioInfo" class="scenario-card">尚未載入情境。</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        id: "campus",
+        name: "校園活動專案",
+        projectName: "校園講座與宣傳活動",
+        bac: 100000,
+        plannedDuration: 10,
+        plannedPercent: 50,
+        actualPercent: 40,
+        ac: 52000,
+        currentTimeUsed: 5,
+        notes: "海報改版一次，場地確認延遲，主持人名單尚未定案。",
+        info: "適合教一般專案管理。工作內容可想像成：海報、報名頁、場地、講者、流程表、社群宣傳。"
+      },
+      {
+        id: "shortvideo",
+        name: "短影音專案",
+        projectName: "30 集直式短劇企劃",
+        bac: 300000,
+        plannedDuration: 12,
+        plannedPercent: 45,
+        actualPercent: 35,
+        ac: 150000,
+        currentTimeUsed: 5,
+        notes: "第 4 集腳本重寫，演員檔期改動，拍攝場地增加半日租借。",
+        info: "很適合影像、社群、內容產製課程。可討論：劇本、拍攝、剪輯、封面、上架排程與宣傳。"
+      },
+      {
+        id: "exhibition",
+        name: "展覽籌備專案",
+        projectName: "永續議題策展專案",
+        bac: 180000,
+        plannedDuration: 16,
+        plannedPercent: 38,
+        actualPercent: 42,
+        ac: 68000,
+        currentTimeUsed: 6,
+        notes: "展區動線一次微調，主視覺已完成，兩件展品運輸延後。",
+        info: "適合你的策展脈絡。可切成：主題、視覺、展區、物料、宣傳、活動設計。"
+      },
+      {
+        id: "marketing",
+        name: "社群行銷專案",
+        projectName: "品牌社群成長計畫",
+        bac: 120000,
+        plannedDuration: 8,
+        plannedPercent: 62,
+        actualPercent: 58,
+        ac: 56000,
+        currentTimeUsed: 5,
+        notes: "KOL 合作延後一週，但素材產出順利，廣告投放尚未開始。",
+        info: "適合社群媒體或行銷課程。可討論內容效率、投放成本、KOL 效益與專案節奏。"
+      }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+
+    const refs = {
+      scenario: $("scenario"),
+      loadScenario: $("loadScenario"),
+      resetAll: $("resetAll"),
+      demoBad: $("demoBad"),
+      demoGood: $("demoGood"),
+      projectName: $("projectName"),
+      bac: $("bac"),
+      plannedDuration: $("plannedDuration"),
+      plannedPercent: $("plannedPercent"),
+      actualPercent: $("actualPercent"),
+      ac: $("ac"),
+      currentTimeUsed: $("currentTimeUsed"),
+      notes: $("notes"),
+      roundName: $("roundName"),
+      pvOut: $("pvOut"),
+      evOut: $("evOut"),
+      acOut: $("acOut"),
+      spiOut: $("spiOut"),
+      cpiOut: $("cpiOut"),
+      eacOut: $("eacOut"),
+      durationForecastOut: $("durationForecastOut"),
+      varianceOut: $("varianceOut"),
+      statusBox: $("statusBox"),
+      adviceList: $("adviceList"),
+      scenarioInfo: $("scenarioInfo"),
+      plannedBar: $("plannedBar"),
+      actualBar: $("actualBar"),
+      costBar: $("costBar"),
+      plannedBarLabel: $("plannedBarLabel"),
+      actualBarLabel: $("actualBarLabel"),
+      costBarLabel: $("costBarLabel"),
+      durationForecastSub: $("durationForecastSub"),
+      varianceSub: $("varianceSub")
+    };
+
+    function populateScenarios() {
+      refs.scenario.innerHTML = scenarios
+        .map(s => `<option value="${s.id}">${s.name}</option>`)
+        .join("");
+    }
+
+    function loadScenarioById(id) {
+      const s = scenarios.find(x => x.id === id);
+      if (!s) return;
+      refs.projectName.value = s.projectName;
+      refs.bac.value = s.bac;
+      refs.plannedDuration.value = s.plannedDuration;
+      refs.plannedPercent.value = s.plannedPercent;
+      refs.actualPercent.value = s.actualPercent;
+      refs.ac.value = s.ac;
+      refs.currentTimeUsed.value = s.currentTimeUsed;
+      refs.notes.value = s.notes;
+      refs.scenarioInfo.textContent = s.info;
+      compute();
+    }
+
+    function formatMoney(n) {
+      if (!Number.isFinite(n)) return "—";
+      return Math.round(n).toLocaleString("zh-Hant-TW");
+    }
+
+    function formatNum(n, digits = 2) {
+      if (!Number.isFinite(n)) return "—";
+      return Number(n).toFixed(digits);
+    }
+
+    function clamp(n, min, max) {
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function getAdvice({spi, cpi, plannedPercent, actualPercent, costRatio, eac, bac}) {
+      const advice = [];
+
+      if (spi < 0.9) {
+        advice.push("進度落後明顯：先檢查關鍵工作包是否卡住，避免平均撒資源，優先救最影響交付的任務。");
+      } else if (spi <= 1.05) {
+        advice.push("進度大致正常：請持續追蹤下一個檢查點，確認沒有被隱藏的重工或需求變更拖慢。");
+      } else {
+        advice.push("進度超前：確認是否因為品質標準放寬或範疇縮減才造成超前，避免 EV 被高估。");
+      }
+
+      if (cpi < 0.9) {
+        advice.push("成本效率偏差：請回頭檢查哪一些支出沒有真正轉成已完成價值，例如重工、等待、溝通成本或臨時加班。");
+      } else if (cpi <= 1.05) {
+        advice.push("成本控制大致健康：建議維持現行節奏，但要提防後段趕工導致 AC 快速上升。");
+      } else {
+        advice.push("成本效率表現良好：可進一步檢查是否有可複製的作法，例如更明確的分工、模板化流程或提早排除風險。");
+      }
+
+      if (actualPercent < plannedPercent && costRatio > actualPercent / 100) {
+        advice.push("目前呈現『做得比計畫少，但花得比進度快』的狀態，這通常是最需要立刻介入的警訊。");
+      }
+
+      if (Number.isFinite(eac) && Number.isFinite(bac) && eac > bac * 1.1) {
+        advice.push("EAC 顯示完工總成本可能明顯超出 BAC，建議啟動範疇凍結、重新排序工作優先級，或調整資源配置。");
+      }
+
+      if (advice.length === 0) {
+        advice.push("目前沒有明顯異常，但仍建議持續做週期性 EVM 檢查，讓問題在失控前就被看見。");
+      }
+
+      return advice;
+    }
+
+    function compute() {
+      const bac = Number(refs.bac.value) || 0;
+      const plannedDuration = Number(refs.plannedDuration.value) || 0;
+      const plannedPercent = clamp(Number(refs.plannedPercent.value) || 0, 0, 100);
+      const actualPercent = clamp(Number(refs.actualPercent.value) || 0, 0, 100);
+      const ac = Number(refs.ac.value) || 0;
+      const currentTimeUsed = Number(refs.currentTimeUsed.value) || 0;
+
+      const pv = bac * plannedPercent / 100;
+      const ev = bac * actualPercent / 100;
+      const spi = pv > 0 ? ev / pv : NaN;
+      const cpi = ac > 0 ? ev / ac : NaN;
+      const eac = (Number.isFinite(cpi) && cpi > 0) ? bac / cpi : NaN;
+      const durationForecast = (Number.isFinite(spi) && spi > 0) ? plannedDuration / spi : NaN;
+      const variance = (Number.isFinite(eac) ? eac - bac : NaN);
+      const costRatio = bac > 0 ? ac / bac : 0;
+
+      refs.pvOut.textContent = formatMoney(pv);
+      refs.evOut.textContent = formatMoney(ev);
+      refs.acOut.textContent = formatMoney(ac);
+      refs.spiOut.textContent = formatNum(spi);
+      refs.cpiOut.textContent = formatNum(cpi);
+      refs.eacOut.textContent = formatMoney(eac);
+      refs.durationForecastOut.textContent = Number.isFinite(durationForecast) ? formatNum(durationForecast, 1) : "—";
+      refs.varianceOut.textContent = Number.isFinite(variance)
+        ? `${variance >= 0 ? "+" : ""}${formatMoney(variance)}`
+        : "—";
+
+      refs.plannedBar.style.width = plannedPercent + "%";
+      refs.actualBar.style.width = actualPercent + "%";
+      refs.costBar.style.width = clamp(costRatio * 100, 0, 100) + "%";
+
+      refs.plannedBarLabel.textContent = plannedPercent + "%";
+      refs.actualBarLabel.textContent = actualPercent + "%";
+      refs.costBarLabel.textContent = formatNum(costRatio * 100, 1) + "%";
+
+      refs.durationForecastSub.textContent = Number.isFinite(durationForecast)
+        ? `原訂 ${plannedDuration}，若依目前 SPI 推估約需 ${formatNum(durationForecast, 1)}`
+        : "資料不足，無法預測";
+      refs.varianceSub.textContent = Number.isFinite(variance)
+        ? (variance >= 0 ? "預估超支金額" : "預估節省金額")
+        : "資料不足，無法預測";
+
+      let statusClass = "status-yellow";
+      let title = "注意追蹤";
+      let text = "目前專案需要持續追蹤。";
+      if (plannedPercent === 0 && actualPercent === 0 && ac === 0) {
+        title = "等待輸入資料";
+        text = "請先輸入 BAC、完成比例與 AC。";
+      } else if (Number.isFinite(spi) && Number.isFinite(cpi)) {
+        if (spi >= 1 && cpi >= 1) {
+          statusClass = "status-green";
+          title = "專案健康";
+          text = `${refs.roundName.value || "目前檢查點"} 顯示：進度未落後，成本效率也健康。`;
+        } else if (spi < 0.9 || cpi < 0.9) {
+          statusClass = "status-red";
+          title = "專案危險";
+          text = `${refs.roundName.value || "目前檢查點"} 顯示：` +
+            `${spi < 0.9 ? "進度明顯落後" : ""}` +
+            `${spi < 0.9 && cpi < 0.9 ? "，且" : ""}` +
+            `${cpi < 0.9 ? "成本效率偏弱" : ""}。`;
+        } else {
+          statusClass = "status-yellow";
+          title = "專案偏移";
+          text = `${refs.roundName.value || "目前檢查點"} 顯示：專案有偏移，但尚可透過管理修正。`;
+        }
+      }
+
+      refs.statusBox.className = `status-box ${statusClass}`;
+      refs.statusBox.innerHTML = `
+        <div class="status-title">${title}</div>
+        <div>${text}</div>
+        <div style="margin-top:8px;color:#4b5563;">
+          專案：<strong>${refs.projectName.value || "未命名專案"}</strong><br>
+          備註：${refs.notes.value ? refs.notes.value.replace(/\n/g, "<br>") : "無"}
+        </div>
+      `;
+
+      const advice = getAdvice({spi, cpi, plannedPercent, actualPercent, costRatio, eac, bac});
+      refs.adviceList.innerHTML = advice.map(a => `<div class="advice-item">${a}</div>`).join("");
+      persist();
+    }
+
+    function resetAll() {
+      refs.projectName.value = "";
+      refs.bac.value = "";
+      refs.plannedDuration.value = "";
+      refs.plannedPercent.value = "";
+      refs.actualPercent.value = "";
+      refs.ac.value = "";
+      refs.currentTimeUsed.value = "";
+      refs.notes.value = "";
+      refs.roundName.value = "第 2 週 / 第 2 輪檢查點";
+      refs.scenarioInfo.textContent = "尚未載入情境。";
+      localStorage.removeItem("evm-simulator-a");
+      compute();
+    }
+
+    function demoBad() {
+      refs.projectName.value = "示範案例：進度落後且超支";
+      refs.bac.value = 100000;
+      refs.plannedDuration.value = 10;
+      refs.plannedPercent.value = 60;
+      refs.actualPercent.value = 42;
+      refs.ac.value = 68000;
+      refs.currentTimeUsed.value = 6;
+      refs.notes.value = "已發生需求變更與重工，外包成本高，交付件數不足。";
+      refs.scenarioInfo.textContent = "這個案例用來說明：很忙、很花錢，不代表真的做出相對應的價值。";
+      compute();
+    }
+
+    function demoGood() {
+      refs.projectName.value = "示範案例：進度正常且成本健康";
+      refs.bac.value = 100000;
+      refs.plannedDuration.value = 10;
+      refs.plannedPercent.value = 50;
+      refs.actualPercent.value = 54;
+      refs.ac.value = 50000;
+      refs.currentTimeUsed.value = 5;
+      refs.notes.value = "需求穩定，分工清楚，模板化流程降低溝通與重工。";
+      refs.scenarioInfo.textContent = "這個案例用來說明：EV 高於 PV，同時 AC 控制合理，代表專案健康。";
+      compute();
+    }
+
+    function persist() {
+      const data = {
+        scenario: refs.scenario.value,
+        roundName: refs.roundName.value,
+        projectName: refs.projectName.value,
+        bac: refs.bac.value,
+        plannedDuration: refs.plannedDuration.value,
+        plannedPercent: refs.plannedPercent.value,
+        actualPercent: refs.actualPercent.value,
+        ac: refs.ac.value,
+        currentTimeUsed: refs.currentTimeUsed.value,
+        notes: refs.notes.value,
+        scenarioInfo: refs.scenarioInfo.textContent
+      };
+      localStorage.setItem("evm-simulator-a", JSON.stringify(data));
+    }
+
+    function restore() {
+      const raw = localStorage.getItem("evm-simulator-a");
+      if (!raw) {
+        loadScenarioById(scenarios[0].id);
+        refs.scenario.value = scenarios[0].id;
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        refs.scenario.value = data.scenario || scenarios[0].id;
+        refs.roundName.value = data.roundName || "第 2 週 / 第 2 輪檢查點";
+        refs.projectName.value = data.projectName || "";
+        refs.bac.value = data.bac || "";
+        refs.plannedDuration.value = data.plannedDuration || "";
+        refs.plannedPercent.value = data.plannedPercent || "";
+        refs.actualPercent.value = data.actualPercent || "";
+        refs.ac.value = data.ac || "";
+        refs.currentTimeUsed.value = data.currentTimeUsed || "";
+        refs.notes.value = data.notes || "";
+        refs.scenarioInfo.textContent = data.scenarioInfo || "尚未載入情境。";
+        compute();
+      } catch {
+        loadScenarioById(scenarios[0].id);
+        refs.scenario.value = scenarios[0].id;
+      }
+    }
+
+    populateScenarios();
+    restore();
+
+    refs.loadScenario.addEventListener("click", () => loadScenarioById(refs.scenario.value));
+    refs.resetAll.addEventListener("click", resetAll);
+    refs.demoBad.addEventListener("click", demoBad);
+    refs.demoGood.addEventListener("click", demoGood);
+
+    [
+      refs.projectName,
+      refs.bac,
+      refs.plannedDuration,
+      refs.plannedPercent,
+      refs.actualPercent,
+      refs.ac,
+      refs.currentTimeUsed,
+      refs.notes,
+      refs.roundName,
+      refs.scenario
+    ].forEach(el => {
+      el.addEventListener("input", compute);
+      el.addEventListener("change", compute);
+    });
+  </script>
+</body>
+</html>
